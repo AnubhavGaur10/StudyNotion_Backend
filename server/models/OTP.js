@@ -21,7 +21,7 @@ const OTPschema = new mongoose.Schema({
 
 async function sendVerificationEmail(email,otp) {
     try{
-        const mailResponse = await mailSender("Verification mail from StudyNotion",email,otp);
+        const mailResponse = await mailSender(email,"Verification mail from StudyNotion",otp);
         console.log("Email Sent Successfully",mailResponse);
     }
     catch(err){

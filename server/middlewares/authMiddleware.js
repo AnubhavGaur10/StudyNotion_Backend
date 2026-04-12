@@ -64,7 +64,7 @@ exports.isInstructor = async (req,res,next) => {
         if(req.user,accountType !== "Instructor"){
         return res.status(401).json({
             success:false,
-            message:"This is protected route for instructor only"
+            message:"This is protected route for instructor only" 
         })
         }
         next();
