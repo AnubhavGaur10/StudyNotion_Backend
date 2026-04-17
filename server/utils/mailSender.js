@@ -1,29 +1,27 @@
-// This is the setup for the nodemailer(will use this in pre middleware)
-
 const nodemailer = require("nodemailer");
 require("dotenv").config();
 
-const mailSender = async(email,title,body) => {
-    try{
+const mailSender = async (email, title, body) =>{
+    try {
         let transporter = nodemailer.createTransport({
-            service:"gmail",
-            auth:{
-                user:process.env.MAIL_USER,
-                pass:process.env.MAIL_PASS
+            host: process.env.MAIL_HOST,
+            auth: {
+              user: process.env.MAIL_USER,
+              pass: process.env.MAIL_PASS,
             }
-        });
+          })
 
-        let info = await transporter.sendMail({
-            from:"Team StudyNotion",
-            to:`${email}`,
-            subject:title,
-            html:body
-        })
+          let info = await transporter.sendMail({
+            from: "Yash Sarode - StudyNotion" , // sender address
+            to: `${email}`, 
+            subject: `${title}`, 
+            html: `${body}`, // plain text body
+          });
 
-        console.log(info);
-    }
-    catch(err){
-        console.log("Mail was not sent due to some error",err)
+            return info;
+        
+    } catch (error) {
+        console.log("Error in mailSender", error.message);
     }
 }
 

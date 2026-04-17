@@ -1,121 +1,104 @@
-const User = require("../models/User");
-const mailSender = require("../utils/mailSender");
-require("dotenv").config();
-const bcrypt = require("bcrypt");
+const User = require("../models/User")
+const crypto = require('crypto')
+const mailSender = require('../utils/mailSender');
+const bcrypt = require('bcrypt')
 
+exports.resetPasswordToken = async (req,res) => {
 
-// Reset Password Token
+   try {
+       const {email} = req.body;
 
-exports.resetPasswordToken = async(req,res) => {
-    try{
-        // get email from req body
-        const {email} = req.body;
-        const user = await User.findOne({email});
+       if(!email){
+           return res.status(400).json({
+               success:false,
+               message:"Email is empty"
+           })
+       }
+   
+       const existingUser = await User.findOne({email})
+   
+       if(!existingUser){
+           return res.status(400).json({
+               success:false,
+               message:"Email doesn't exist"
+           })
+       }
+   
+       const token = crypto.randomUUID()
+   
+       const updatedUser = await User.findOneAndUpdate({email},
+                                                    {
+                                                    token:token,
+                                                    resetPasswordExpires: Date.now() + 5*60*1000
+                                                    },
+                                                    {new:true}) 
 
-        if(!user)
-        {
-            return res.status(401).json({
-                success : false,
-                message : "Invali Email"
-            })
-        }
+       const url = `http://localhost:3000/update-password/${token}`
 
-        // generate token
-        const token = crypto.randomUUID();
+       await mailSender(email, "Password Reset Link", `Password reset link: ${url}`);
 
-        // update user by adding token and expire time
-
-        await User.findOneAndUpdate({email},{
-            token,
-            resetPasswordExpires : Date.now() + 5*60*1000
-        },{ new: true });
-
-        // create url
-        const url = `http://localhost:3000/update_password/${token}`;
-
-        // send mail to the user
-
-        await mailSender(email,"Password Reset link" , url);
-
-        // return response
-
-        return res.status(200).json({
-            success:true,
-            message:"Password Reset link sent successfully over mail"
-        })
-    }
-    catch(err){
+       return res.status(200).json({
+           success:true,
+           message:'Reset link sent'
+       })
+   } catch (error) {
+        console.log(error);
         return res.status(500).json({
             success:false,
-            message:err.message
+            message:'Something went wrong while sending reset pwd mail'
         })
-    }
+   }
 }
-
-
-// Reset Password
 
 exports.resetPassword = async (req,res) => {
-    try{
-        // data fetch
-        const {password,confirmPassword,token} = req.body;
 
-        // validation
+    try {
+        const {token, password, confirmPassword} = req.body;     
 
-        if(password !== confirmPassword)
-        {
-            return res.status(401).json({
+        if(!token||!password||!confirmPassword){
+            return res.status(400).json({
                 success:false,
-                message:"Password not matching"
+                message:"Enter all details"
             })
         }
 
-        // get user details from db using token
-
-        const user = await User.findOne({token});
-
-        // if token not found
-
-        if(!user)
-        {
-            return res.status(401).json({
+        const existingUser = await User.findOne({token:token});
+        if(!existingUser) {
+            return res.json({
                 success:false,
-                message:"User does not exist"
+                message:'Token is invalid',
+            });
+        }
+
+        if(existingUser.resetPasswordExpires<Date.now()){
+            return res.status(500).json({
+                success:false,
+                message:"Token is no longer valid"
             })
         }
 
-        // check if token time is expired or not
-
-        if(user.resetPasswordExpires < Date.now())
-        {
-            return res.status(401).json({
+        if (password!==confirmPassword) {
+            return res.status(500).json({
                 success:false,
-                message:"Request timed out, try again"
+                message:"Password Don't match"
             })
         }
 
-        // Hash the password
-        const hashPassword = await bcrypt.hash(password,10);
-
-        // update password in db for the user
-        await User.findOneAndUpdate({token},
-                                    {password:hashPassword},
-                                    {new:true}
-        )
-        
-        // return your response
-
+        const hashedPwd = await bcrypt.hash(password, 10);
+        const updatedUser = await User.findOneAndUpdate({token},{
+            password:hashedPwd
+        },{new:true})
+        console.log("Updated user after password change is", updatedUser)
         return res.status(200).json({
             success:true,
-            message:"Password reset successfully"
+            message:"Password Changed successfully"
         })
-    }
-    catch(err){
+
+    } catch (error) {
+        console.log(error);
         return res.status(500).json({
             success:false,
-            message:err.message
+            message:'Something went wrong while reseting password'
         })
     }
-
 }
-
