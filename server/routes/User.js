@@ -8,11 +8,11 @@ const {
   signUp,
   sendOtp,
   changePassword,
-} = require("../controllers/Auth")
+} = require("../controller/Auth")
 const {
   resetPasswordToken,
   resetPassword,
-} = require("../controllers/ResetPassword")
+} = require("../controller/ResetPassword")
 
 const { auth } = require("../middlewares/auth")
 
